@@ -35,7 +35,7 @@ A **high-fidelity Formula 1 race simulation** with Monte Carlo analysis, live ra
 
 ```bash
 # Clone the repository
-git clone https://github.com/YOUR_USERNAME/f1-race-oracle.git
+git clone https://github.com/mohammedkhadirkhadrijk8-max/f1-race-oracle.git
 cd f1-race-oracle
 
 # Install dependencies
