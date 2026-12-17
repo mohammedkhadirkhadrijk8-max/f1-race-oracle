@@ -432,11 +432,23 @@ def api_teams():
 
 @app.route("/api/simulate", methods=["POST"])
 def api_simulate():
-    body   = request.json or {}
-    n_sims = min(int(body.get("simulations", 1000)), 5000)
-    result = monte_carlo_race(n_sims=n_sims, track_laps=int(body.get("laps", 57)),
-                               weather_mode=body.get("weather", "dry"),
-                               selected_drivers=body.get("drivers", list(DRIVERS.keys())[:20]))
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify(error="Expected a JSON object"), 400
+    n_sims = body.get("simulations", 1000)
+    laps = body.get("laps", 57)
+    if type(n_sims) is not int or not 1 <= n_sims <= 5000:
+        return jsonify(error="Choose 1 to 5000 simulations"), 400
+    if type(laps) is not int or not 1 <= laps <= 200:
+        return jsonify(error="Choose 1 to 200 laps"), 400
+    drivers = body.get("drivers", list(DRIVERS)[:20])
+    if (not isinstance(drivers, list) or not drivers
+            or not all(isinstance(d, str) and d in DRIVERS for d in drivers)
+            or len(set(drivers)) != len(drivers)):
+        return jsonify(error="Choose distinct driver IDs from /api/drivers"), 400
+    result = monte_carlo_race(n_sims=n_sims, track_laps=laps,
+                              weather_mode=body.get("weather", "dry"),
+                              selected_drivers=drivers)
     return jsonify(result)
 
 @app.route("/api/race/start", methods=["POST"])
@@ -765,6 +777,10 @@ async function runMonteCarlo(){
         drivers:[...selectedDrivers]})});
     const data=await r.json();
     document.getElementById('mcLoader').style.display='none';
+    if (!r.ok) {
+      document.getElementById('mcResults').textContent = data.error || 'Simulation failed.';
+      return;
+    }
     renderMC(data);
   } catch (e) {
     document.getElementById('mcLoader').style.display='none';
